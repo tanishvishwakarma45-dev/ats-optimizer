@@ -1,0 +1,397 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBoundedStringArray(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['userId', 'name', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId', 'name', 'email', 'photoURL',
+          'targetRole', 'experienceLevel', 'education', 'skills',
+          'createdAt', 'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && (!('targetRole' in data) || (data.targetRole is string && data.targetRole.size() <= 120))
+        && (!('experienceLevel' in data) || (data.experienceLevel in ['Student', 'Junior', 'Mid-Level', 'Senior', 'Staff']))
+        && (!('education' in data) || (data.education is string && data.education.size() <= 200))
+        && (!('skills' in data) || isBoundedStringArray(data.skills, 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidResume(data) {
+      return data.keys().hasAll([
+          'userId', 'fileName', 'fileType', 'fileSize', 'extractedText', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'fileName', 'fileType', 'fileSize', 'extractedText', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200
+        && data.fileType in ['pdf', 'docx', 'text']
+        && data.fileSize is number && data.fileSize >= 0 && data.fileSize <= 5242880
+        && data.extractedText is string && data.extractedText.size() >= 10 && data.extractedText.size() <= 40000
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSectionScores(scores) {
+      return scores is map
+        && scores.keys().hasAll(['experience', 'skills', 'education', 'formatting'])
+        && scores.keys().hasOnly(['experience', 'skills', 'education', 'formatting'])
+        && scores.experience is number && scores.experience >= 0 && scores.experience <= 100
+        && scores.skills is number && scores.skills >= 0 && scores.skills <= 100
+        && scores.education is number && scores.education >= 0 && scores.education <= 100
+        && scores.formatting is number && scores.formatting >= 0 && scores.formatting <= 100;
+    }
+
+    function isValidAnalysis(data) {
+      return data.keys().hasAll([
+          'userId', 'resumeId', 'resumeName', 'atsScore', 'summary',
+          'technicalSkills', 'softSkills', 'missingSkills',
+          'strengths', 'weaknesses', 'suggestions', 'sectionScores', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'resumeId', 'resumeName', 'atsScore', 'summary',
+          'technicalSkills', 'softSkills', 'missingSkills',
+          'strengths', 'weaknesses', 'suggestions', 'sectionScores', 'createdAt'
+        ])
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && isValidId(data.resumeId)
+        && data.resumeName is string && data.resumeName.size() >= 1 && data.resumeName.size() <= 200
+        && data.atsScore is number && data.atsScore >= 0 && data.atsScore <= 100
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 2000
+        && isBoundedStringArray(data.technicalSkills, 40)
+        && isBoundedStringArray(data.softSkills, 25)
+        && isBoundedStringArray(data.missingSkills, 30)
+        && isBoundedStringArray(data.strengths, 15)
+        && isBoundedStringArray(data.weaknesses, 15)
+        && isBoundedStringArray(data.suggestions, 20)
+        && isValidSectionScores(data.sectionScores)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidJobMatch(data) {
+      return data.keys().hasAll([
+          'userId', 'resumeId', 'resumeName', 'jobTitle', 'company',
+          'jobDescription', 'matchScore', 'matchedSkills', 'missingSkills',
+          'recommendations', 'fitSummary', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'resumeId', 'resumeName', 'jobTitle', 'company',
+          'jobDescription', 'matchScore', 'matchedSkills', 'missingSkills',
+          'recommendations', 'fitSummary', 'createdAt'
+        ])
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && isValidId(data.resumeId)
+        && data.resumeName is string && data.resumeName.size() >= 1 && data.resumeName.size() <= 200
+        && data.jobTitle is string && data.jobTitle.size() >= 1 && data.jobTitle.size() <= 150
+        && data.company is string && data.company.size() <= 150
+        && data.jobDescription is string && data.jobDescription.size() >= 10 && data.jobDescription.size() <= 25000
+        && data.matchScore is number && data.matchScore >= 0 && data.matchScore <= 100
+        && isBoundedStringArray(data.matchedSkills, 40)
+        && isBoundedStringArray(data.missingSkills, 40)
+        && isBoundedStringArray(data.recommendations, 15)
+        && data.fitSummary is string && data.fitSummary.size() >= 1 && data.fitSummary.size() <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidInterview(data) {
+      return data.keys().hasAll([
+          'userId', 'role', 'interviewType', 'difficulty', 'status',
+          'questions', 'overallScore', 'finalSummary', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'role', 'interviewType', 'difficulty', 'status',
+          'questions', 'overallScore', 'finalSummary', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.role is string && data.role.size() >= 1 && data.role.size() <= 150
+        && data.interviewType in ['Technical', 'HR', 'Mixed']
+        && data.difficulty in ['Easy', 'Medium', 'Hard']
+        && data.status in ['in_progress', 'completed']
+        && data.questions is list && data.questions.size() >= 1 && data.questions.size() <= 15
+        && data.questions[0] is map
+        && data.overallScore is number && data.overallScore >= 0 && data.overallScore <= 100
+        && data.finalSummary is string && data.finalSummary.size() <= 3000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudyChat(data) {
+      return data.keys().hasAll(['userId', 'title', 'topic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'title', 'topic', 'createdAt', 'updatedAt'])
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.topic is string && data.topic.size() <= 150
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['userId', 'role', 'content', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'role', 'content', 'createdAt'])
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.role in ['user', 'assistant']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 30000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidRoadmap(data) {
+      return data.keys().hasAll([
+          'userId', 'targetRole', 'timeframe', 'milestones', 'progress', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'targetRole', 'timeframe', 'milestones', 'progress', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.targetRole is string && data.targetRole.size() >= 1 && data.targetRole.size() <= 150
+        && data.timeframe is string && data.timeframe.size() >= 1 && data.timeframe.size() <= 80
+        && data.milestones is list && data.milestones.size() >= 1 && data.milestones.size() <= 12
+        && data.milestones[0] is map
+        && data.progress is number && data.progress >= 0 && data.progress <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuiz(data) {
+      return data.keys().hasAll([
+          'userId', 'topic', 'difficulty', 'questions', 'score', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'topic', 'difficulty', 'questions', 'score', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 150
+        && data.difficulty in ['Easy', 'Medium', 'Hard']
+        && data.questions is list && data.questions.size() >= 1 && data.questions.size() <= 10
+        && data.questions[0] is map
+        && data.score is number && data.score >= 0 && data.score <= 100
+        && data.status in ['in_progress', 'completed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. User Profiles (PII-isolated, owner-only)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'photoURL', 'targetRole', 'experienceLevel', 'education', 'skills', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // 2. Resumes
+    match /resumes/{resumeId} {
+      allow get: if isValidId(resumeId) && isOwner(existing().userId);
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isValidId(resumeId)
+        && isSignedIn()
+        && isValidResume(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(resumeId)
+        && isOwner(existing().userId)
+        && isValidResume(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['isActive', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['fileName', 'extractedText', 'updatedAt'])
+        );
+      allow delete: if isValidId(resumeId) && isOwner(existing().userId);
+    }
+
+    // 3. Resume Analyses
+    match /analyses/{analysisId} {
+      allow get: if isValidId(analysisId) && isOwner(existing().userId);
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isValidId(analysisId)
+        && isSignedIn()
+        && isValidAnalysis(incoming())
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/resumes/$(incoming().resumeId))
+        && get(/databases/$(database)/documents/resumes/$(incoming().resumeId)).data.userId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isValidId(analysisId) && isOwner(existing().userId);
+    }
+
+    // 4. Job Matches
+    match /jobMatches/{matchId} {
+      allow get: if isValidId(matchId) && isOwner(existing().userId);
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isValidId(matchId)
+        && isSignedIn()
+        && isValidJobMatch(incoming())
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/resumes/$(incoming().resumeId))
+        && get(/databases/$(database)/documents/resumes/$(incoming().resumeId)).data.userId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isValidId(matchId) && isOwner(existing().userId);
+    }
+
+    // 5. Mock Interviews (terminal state lock on completed)
+    match /interviews/{interviewId} {
+      allow get: if isValidId(interviewId) && isOwner(existing().userId);
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isValidId(interviewId)
+        && isSignedIn()
+        && isValidInterview(incoming())
+        && incoming().status == 'in_progress'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(interviewId)
+        && isOwner(existing().userId)
+        && existing().status != 'completed'
+        && isValidInterview(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().status == 'in_progress' && incoming().diff(existing()).affectedKeys().hasOnly(['questions', 'updatedAt'])) ||
+          (incoming().status == 'completed' && incoming().diff(existing()).affectedKeys().hasOnly(['questions', 'overallScore', 'finalSummary', 'status', 'updatedAt']))
+        );
+      allow delete: if isValidId(interviewId) && isOwner(existing().userId);
+    }
+
+    // 6. Study Chats & Subcollection Messages (Master Gate)
+    match /chats/{chatId} {
+      allow get: if isValidId(chatId) && isOwner(existing().userId);
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isValidId(chatId)
+        && isSignedIn()
+        && isValidStudyChat(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(chatId)
+        && isOwner(existing().userId)
+        && isValidStudyChat(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'topic', 'updatedAt']);
+      allow delete: if isValidId(chatId) && isOwner(existing().userId);
+
+      match /messages/{messageId} {
+        allow get: if isValidId(chatId)
+          && isValidId(messageId)
+          && isOwner(existing().userId)
+          && get(/databases/$(database)/documents/chats/$(chatId)).data.userId == request.auth.uid;
+        allow list: if isValidId(chatId)
+          && isSignedIn()
+          && existing().userId == request.auth.uid;
+        allow create: if isValidId(chatId)
+          && isValidId(messageId)
+          && isSignedIn()
+          && isValidChatMessage(incoming())
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/chats/$(chatId))
+          && get(/databases/$(database)/documents/chats/$(chatId)).data.userId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isValidId(chatId)
+          && isValidId(messageId)
+          && isOwner(existing().userId);
+      }
+    }
+
+    // 7. Learning Roadmaps
+    match /roadmaps/{roadmapId} {
+      allow get: if isValidId(roadmapId) && isOwner(existing().userId);
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isValidId(roadmapId)
+        && isSignedIn()
+        && isValidRoadmap(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(roadmapId)
+        && isOwner(existing().userId)
+        && isValidRoadmap(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['milestones', 'progress', 'updatedAt']);
+      allow delete: if isValidId(roadmapId) && isOwner(existing().userId);
+    }
+
+    // 8. Practice Quizzes (terminal state lock on completed)
+    match /quizzes/{quizId} {
+      allow get: if isValidId(quizId) && isOwner(existing().userId);
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isValidId(quizId)
+        && isSignedIn()
+        && isValidQuiz(incoming())
+        && incoming().status == 'in_progress'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(quizId)
+        && isOwner(existing().userId)
+        && existing().status != 'completed'
+        && isValidQuiz(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().status == 'in_progress' && incoming().diff(existing()).affectedKeys().hasOnly(['questions', 'updatedAt'])) ||
+          (incoming().status == 'completed' && incoming().diff(existing()).affectedKeys().hasOnly(['questions', 'score', 'status', 'updatedAt']))
+        );
+      allow delete: if isValidId(quizId) && isOwner(existing().userId);
+    }
+  }
+}

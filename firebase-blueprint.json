@@ -1,0 +1,218 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user career profile and preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "targetRole": { "type": "string", "maxLength": 120 },
+        "experienceLevel": { "type": "string", "enum": ["Student", "Junior", "Mid-Level", "Senior", "Staff"] },
+        "education": { "type": "string", "maxLength": 200 },
+        "skills": { "type": "array", "description": "Up to 40 user skills" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "email", "createdAt", "updatedAt"]
+    },
+    "Resume": {
+      "title": "Resume",
+      "description": "Uploaded or pasted resume text belonging to a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "fileType": { "type": "string", "enum": ["pdf", "docx", "text"] },
+        "fileSize": { "type": "number" },
+        "extractedText": { "type": "string", "minLength": 10, "maxLength": 40000 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fileName", "fileType", "fileSize", "extractedText", "isActive", "createdAt", "updatedAt"]
+    },
+    "ResumeAnalysis": {
+      "title": "ResumeAnalysis",
+      "description": "Structured AI ATS evaluation for a user resume.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "resumeId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "resumeName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "atsScore": { "type": "number" },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "technicalSkills": { "type": "array" },
+        "softSkills": { "type": "array" },
+        "missingSkills": { "type": "array" },
+        "strengths": { "type": "array" },
+        "weaknesses": { "type": "array" },
+        "suggestions": { "type": "array" },
+        "sectionScores": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "resumeId",
+        "resumeName",
+        "atsScore",
+        "summary",
+        "technicalSkills",
+        "softSkills",
+        "missingSkills",
+        "strengths",
+        "weaknesses",
+        "suggestions",
+        "sectionScores",
+        "createdAt"
+      ]
+    },
+    "JobMatch": {
+      "title": "JobMatch",
+      "description": "Comparison between a user resume and a target job description.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "resumeId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "resumeName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "jobTitle": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "company": { "type": "string", "maxLength": 150 },
+        "jobDescription": { "type": "string", "minLength": 10, "maxLength": 25000 },
+        "matchScore": { "type": "number" },
+        "matchedSkills": { "type": "array" },
+        "missingSkills": { "type": "array" },
+        "recommendations": { "type": "array" },
+        "fitSummary": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "resumeId",
+        "resumeName",
+        "jobTitle",
+        "company",
+        "jobDescription",
+        "matchScore",
+        "matchedSkills",
+        "missingSkills",
+        "recommendations",
+        "fitSummary",
+        "createdAt"
+      ]
+    },
+    "MockInterview": {
+      "title": "MockInterview",
+      "description": "AI mock interview session with evaluated answers and final report.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "interviewType": { "type": "string", "enum": ["Technical", "HR", "Mixed"] },
+        "difficulty": { "type": "string", "enum": ["Easy", "Medium", "Hard"] },
+        "status": { "type": "string", "enum": ["in_progress", "completed"] },
+        "questions": { "type": "array" },
+        "overallScore": { "type": "number" },
+        "finalSummary": { "type": "string", "maxLength": 3000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "interviewType", "difficulty", "status", "questions", "overallScore", "finalSummary", "createdAt", "updatedAt"]
+    },
+    "StudyChat": {
+      "title": "StudyChat",
+      "description": "Study assistant conversation thread header.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "topic": { "type": "string", "maxLength": 150 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "topic", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual message inside a study chat subcollection.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "minLength": 1, "maxLength": 30000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "content", "createdAt"]
+    },
+    "LearningRoadmap": {
+      "title": "LearningRoadmap",
+      "description": "Personalized learning roadmap with trackable milestones.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetRole": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "timeframe": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "milestones": { "type": "array" },
+        "progress": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "targetRole", "timeframe", "milestones", "progress", "createdAt", "updatedAt"]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "AI-generated practice quiz and user score.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "difficulty": { "type": "string", "enum": ["Easy", "Medium", "Hard"] },
+        "questions": { "type": "array" },
+        "score": { "type": "number" },
+        "status": { "type": "string", "enum": ["in_progress", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "topic", "difficulty", "questions", "score", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only career profile documents keyed by Firebase Auth UID."
+    },
+    "/resumes/{resumeId}": {
+      "schema": { "$ref": "#/entities/Resume" },
+      "description": "Uploaded or pasted resumes owned by a user."
+    },
+    "/analyses/{analysisId}": {
+      "schema": { "$ref": "#/entities/ResumeAnalysis" },
+      "description": "ATS resume analysis records linked to a resume and user."
+    },
+    "/jobMatches/{matchId}": {
+      "schema": { "$ref": "#/entities/JobMatch" },
+      "description": "Job description match comparisons owned by a user."
+    },
+    "/interviews/{interviewId}": {
+      "schema": { "$ref": "#/entities/MockInterview" },
+      "description": "AI mock interview sessions owned by a user."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/StudyChat" },
+      "description": "Study assistant chat threads owned by a user."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Ordered messages within a study chat thread."
+    },
+    "/roadmaps/{roadmapId}": {
+      "schema": { "$ref": "#/entities/LearningRoadmap" },
+      "description": "Personalized learning roadmaps owned by a user."
+    },
+    "/quizzes/{quizId}": {
+      "schema": { "$ref": "#/entities/QuizAttempt" },
+      "description": "Practice quizzes and scores owned by a user."
+    }
+  }
+}

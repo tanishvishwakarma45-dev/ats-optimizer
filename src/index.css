@@ -1,0 +1,112 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: #070b14;
+    color: #f1f5f9;
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono, code, pre {
+    font-family: var(--font-mono);
+  }
+}
+
+/* Subtle executive architectural dark grid background */
+.bg-architectural-grid {
+  background-color: #070b14;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(79, 70, 229, 0.14), transparent 70%),
+    linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 48px 48px, 48px 48px;
+}
+
+.bg-workspace-canvas {
+  background-color: #070b14;
+  background-image:
+    radial-gradient(ellipse 70% 40% at 75% -5%, rgba(99, 102, 241, 0.09), transparent 65%),
+    linear-gradient(to right, rgba(148, 163, 184, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.025) 1px, transparent 1px);
+  background-size: 100% 100%, 40px 40px, 40px 40px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Clean prose styling for Study Assistant markdown */
+.study-markdown h1,
+.study-markdown h2,
+.study-markdown h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: #f8fafc;
+  margin-top: 1.1rem;
+  margin-bottom: 0.5rem;
+}
+
+.study-markdown h1 { font-size: 1.15rem; }
+.study-markdown h2 { font-size: 1.05rem; }
+.study-markdown h3 { font-size: 0.95rem; }
+
+.study-markdown p {
+  margin-bottom: 0.75rem;
+  line-height: 1.65;
+  color: #cbd5e1;
+}
+
+.study-markdown ul,
+.study-markdown ol {
+  margin: 0.5rem 0 0.75rem 1.25rem;
+  color: #cbd5e1;
+}
+
+.study-markdown ul { list-style-type: disc; }
+.study-markdown ol { list-style-type: decimal; }
+.study-markdown li { margin-bottom: 0.25rem; line-height: 1.6; }
+
+.study-markdown pre {
+  background-color: #090e1a;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 0.5rem;
+  padding: 0.85rem 1rem;
+  overflow-x: auto;
+  margin: 0.75rem 0;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: #e2e8f0;
+}
+
+.study-markdown :not(pre) > code {
+  background-color: rgba(99, 102, 241, 0.14);
+  color: #c7d2fe;
+  padding: 0.125rem 0.35rem;
+  border-radius: 0.25rem;
+  font-size: 0.82em;
+}
+
+.study-markdown strong {
+  color: #f8fafc;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
